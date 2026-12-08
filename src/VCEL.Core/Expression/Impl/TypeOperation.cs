@@ -1,4 +1,6 @@
-﻿namespace VCEL.Core.Expression.Impl;
+﻿using System;
+
+namespace VCEL.Core.Expression.Impl;
 
 public static class TypeOperation
 {
@@ -8,9 +10,13 @@ public static class TypeOperation
         {
             return (left == null && right == null);
         }
+        if (left is string leftString && right is string rightString)
+        {
+            return string.Equals(leftString, rightString, StringComparison.Ordinal);
+        }
         if (left.GetType() == right.GetType())
         {
-            return Equals(left, right);
+            return left.Equals(right);
         }
         return EqualsMixedType(left, right);
     }
