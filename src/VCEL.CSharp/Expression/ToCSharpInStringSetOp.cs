@@ -41,6 +41,6 @@ internal class ToCSharpInStringSetOp : IExpression<string>
     internal string EvaluateCondition(IContext<string> context)
     {
         var contextPropName = $"({context.Value}.{propertyExpr.Name})";
-        return $@"({contextPropName} is string ? {setMemberName}.Contains((string){contextPropName}.ToString()) : false)";
+        return $@"({contextPropName} is string ? {setMemberName}.Contains((string){contextPropName}) : false)";
     }
 }
