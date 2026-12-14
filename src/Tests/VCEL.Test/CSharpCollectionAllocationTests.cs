@@ -291,6 +291,36 @@ public class CSharpCollectionAllocationTests
         Assert.That(evaluate(row), Is.False);
     }
 
+    [Test]
+    public void LiteralSetsFormatBoolAndInvariantNumbers()
+    {
+        var booleans = Compile("Code in {true,false}");
+        Assert.That(booleans(new Row { Code = true }), Is.True);
+        Assert.That(booleans(new Row { Code = false }), Is.True);
+        Assert.That(booleans(new Row { Code = "true" }), Is.False);
+
+        var parsed = CSharpExpression.ParseCode("Code in {1.5}");
+        Assert.That(parsed.Success, Is.True);
+
+        var previousCulture = System.Globalization.CultureInfo.CurrentCulture;
+        string code;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+            code = parsed.Expression.Evaluate(new object());
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previousCulture;
+        }
+
+        var (type, errors) = CodeGenCSharpClass.Generate("CollectionTestInvariant", code);
+        Assert.That(errors, Is.Null, () => code);
+        var numbers = type!.GetMethod("Evaluate")!.CreateDelegate<Func<object, object?>>();
+        Assert.That(numbers(new Row { Code = 1.5 }), Is.True);
+        Assert.That(numbers(new Row { Code = 2.0 }), Is.False);
+    }
+
     private static double AllocatedPerEvaluation(Func<object?> evaluate)
     {
         for (var i = 0; i < 1000; i++)

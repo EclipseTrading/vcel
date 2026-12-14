@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using VCEL.Monad;
 
@@ -25,6 +27,12 @@ internal sealed class ToCSharpLiteralSetOp(IMonad<string> monad, ISet<object> va
         return $"({string.Join(" || ", comparisons)})";
     }
 
-    private static string ItemCode(object? value)
-        => value is string ? $@"""{value}""" : value?.ToString() ?? "\"null\"";
+    private static string ItemCode(object? value) => value switch
+    {
+        null => "\"null\"",
+        bool b => b ? "true" : "false",
+        string s => $@"""{s}""",
+        IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+        _ => value.ToString() ?? "\"null\""
+    };
 }
