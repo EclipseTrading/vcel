@@ -145,6 +145,7 @@ public class CSharpArithmeticAllocationTests
     [TestCase("Value+Baseline*Adjustment", 203d)]
     [TestCase("Value*(2+3)", 510d)]
     [TestCase("Value*(5/2)", 255d)]
+    [TestCase("1/Adjustment", 1d)]
     [TestCase("-Value", -102d)]
     [TestCase("-(Value-Baseline)", -1d)]
     [TestCase("(-Value+Baseline)*Adjustment", -1d)]

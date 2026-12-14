@@ -52,8 +52,8 @@ public readonly struct CSharpArithmeticValue
             : Result((object?)(-(dynamic)value.ToObject()!));
 
     public static CSharpArithmeticValue DivisionOperand(CSharpArithmeticValue value)
-        => value.kind == ValueKind.Number
-            ? value
+        => value.kind != ValueKind.Other
+            ? new(value.number)
             : Literal((double?)(dynamic)value.ToObject()!);
 
     public object? ToObject() => kind switch
