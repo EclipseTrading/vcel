@@ -14,11 +14,18 @@ jobs:
 
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     - name: Setup .NET 8
-      uses: actions/setup-dotnet@v1
+      uses: actions/setup-dotnet@v4
       with:
         dotnet-version: 8.0.x
+    - name: Cache Antlr4 tool jar
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2
+        key: ${{ runner.os }}-m2-${{ hashFiles('src/Directory.Packages.props') }}
+        restore-keys: |
+          ${{ runner.os }}-m2-
     - name: Install dependencies
       working-directory: src
       run: dotnet restore
@@ -27,4 +34,4 @@ jobs:
       run: dotnet build --configuration Release --no-restore
     - name: Test
       working-directory: src
-      run: dotnet test --no-restore --verbosity normal
+      run: dotnet test --configuration Release --no-build --verbosity normal

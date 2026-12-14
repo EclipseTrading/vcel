@@ -9,17 +9,26 @@ jobs:
   build:
 
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     - name: Set env
       run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
-    - name: Setup package source
-      run: dotnet nuget add source https://nuget.pkg.github.com/EclipseTrading/index.json -n github -u EclipseTrading -p ${{secrets.GITHUB_TOKEN}} --store-password-in-clear-text
     - name: Setup .NET 8
-      uses: actions/setup-dotnet@v1
+      uses: actions/setup-dotnet@v4
       with:
         dotnet-version: 8.0.x
+    - name: Cache Antlr4 tool jar
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2
+        key: ${{ runner.os }}-m2-${{ hashFiles('src/Directory.Packages.props') }}
+        restore-keys: |
+          ${{ runner.os }}-m2-
     - name: Install dependencies
       working-directory: src
       run: dotnet restore
@@ -28,31 +37,36 @@ jobs:
       working-directory: src
     - name: Test
       working-directory: src
-      run: dotnet test --no-restore --verbosity normal
+      run: dotnet test --configuration Release --no-build --verbosity normal
     - name: Pack NuGet
       working-directory: src
-      run: dotnet pack --configuration Release /p:Version=${{ env.RELEASE_VERSION }}
+      run: dotnet pack --configuration Release --no-build /p:Version=${{ env.RELEASE_VERSION }}
+    - name: NuGet login
+      uses: NuGet/login@v1
+      id: nuget-login
+      with:
+        user: ${{ secrets.NUGET_USER }}
     - name: Push NuGet - VCEL.Core
       working-directory: src
-      run: dotnet nuget push -k ${{secrets.NUGET_API_KEY}} -s https://api.nuget.org/v3/index.json VCEL.Core/bin/Release/VCEL.Core.${{ env.RELEASE_VERSION }}.nupkg
+      run: dotnet nuget push -k ${{ steps.nuget-login.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json --skip-duplicate VCEL.Core/bin/Release/VCEL.Core.${{ env.RELEASE_VERSION }}.nupkg
     - name: Push NuGet - VCEL.JS
       working-directory: src
-      run: dotnet nuget push -k ${{secrets.NUGET_API_KEY}} -s https://api.nuget.org/v3/index.json VCEL.JS/bin/Release/VCEL.JS.${{ env.RELEASE_VERSION }}.nupkg
+      run: dotnet nuget push -k ${{ steps.nuget-login.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json --skip-duplicate VCEL.JS/bin/Release/VCEL.JS.${{ env.RELEASE_VERSION }}.nupkg
     - name: Push NuGet - VCEL.CSharp
       working-directory: src
-      run: dotnet nuget push -k ${{secrets.NUGET_API_KEY}} -s https://api.nuget.org/v3/index.json VCEL.CSharp/bin/Release/VCEL.CSharp.${{ env.RELEASE_VERSION }}.nupkg
+      run: dotnet nuget push -k ${{ steps.nuget-login.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json --skip-duplicate VCEL.CSharp/bin/Release/VCEL.CSharp.${{ env.RELEASE_VERSION }}.nupkg
     - name: Push NuGet - VCEL.Cli
       working-directory: src
-      run: dotnet nuget push -k ${{secrets.NUGET_API_KEY}} -s https://api.nuget.org/v3/index.json VCEL.Cli/bin/Release/VCEL.Cli.${{ env.RELEASE_VERSION }}.nupkg
+      run: dotnet nuget push -k ${{ steps.nuget-login.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json --skip-duplicate VCEL.Cli/bin/Release/VCEL.Cli.${{ env.RELEASE_VERSION }}.nupkg
     - name: Push GitHub Packages - VCEL.Core
       working-directory: src
-      run: dotnet nuget push VCEL.Core/bin/Release/VCEL.Core.${{ env.RELEASE_VERSION }}.nupkg --source "github"
+      run: dotnet nuget push -k ${{ secrets.GITHUB_TOKEN }} -s https://nuget.pkg.github.com/EclipseTrading/index.json --skip-duplicate VCEL.Core/bin/Release/VCEL.Core.${{ env.RELEASE_VERSION }}.nupkg
     - name: Push GitHub Packages - VCEL.JS
       working-directory: src
-      run: dotnet nuget push VCEL.JS/bin/Release/VCEL.JS.${{ env.RELEASE_VERSION }}.nupkg --source "github"
+      run: dotnet nuget push -k ${{ secrets.GITHUB_TOKEN }} -s https://nuget.pkg.github.com/EclipseTrading/index.json --skip-duplicate VCEL.JS/bin/Release/VCEL.JS.${{ env.RELEASE_VERSION }}.nupkg
     - name: Push GitHub Packages - VCEL.CSharp
       working-directory: src
-      run: dotnet nuget push VCEL.CSharp/bin/Release/VCEL.CSharp.${{ env.RELEASE_VERSION }}.nupkg --source "github"
+      run: dotnet nuget push -k ${{ secrets.GITHUB_TOKEN }} -s https://nuget.pkg.github.com/EclipseTrading/index.json --skip-duplicate VCEL.CSharp/bin/Release/VCEL.CSharp.${{ env.RELEASE_VERSION }}.nupkg
     - name: Push GitHub Packages - VCEL.Cli
       working-directory: src
-      run: dotnet nuget push VCEL.Cli/bin/Release/VCEL.Cli.${{ env.RELEASE_VERSION }}.nupkg --source "github"
+      run: dotnet nuget push -k ${{ secrets.GITHUB_TOKEN }} -s https://nuget.pkg.github.com/EclipseTrading/index.json --skip-duplicate VCEL.Cli/bin/Release/VCEL.Cli.${{ env.RELEASE_VERSION }}.nupkg
