@@ -25,7 +25,7 @@ public class BaseVisitor<T> : VCELParserBaseVisitor<T>
     }
 
     public IReadOnlyList<TOut> Visit<TOut>(IReadOnlyList<IParseTree> parseTrees)
-        => parseTrees.Any()
+        => parseTrees.Count > 0
             ? (IReadOnlyList<TOut>)parseTrees
                 .Select(c => Visit<TOut>(c))
                 .ToList()
