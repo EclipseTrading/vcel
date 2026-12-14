@@ -26,6 +26,12 @@ jobs:
         key: ${{ runner.os }}-m2-${{ hashFiles('src/Directory.Packages.props') }}
         restore-keys: |
           ${{ runner.os }}-m2-
+    - name: Ensure Antlr4 tool jar
+      run: |
+        mkdir -p ~/.m2
+        if [ ! -f ~/.m2/antlr4-4.13.1-complete.jar ]; then
+          curl -fsSL --retry 5 --retry-delay 2 -o ~/.m2/antlr4-4.13.1-complete.jar https://repo1.maven.org/maven2/org/antlr/antlr4/4.13.1/antlr4-4.13.1-complete.jar
+        fi
     - name: Install dependencies
       working-directory: src
       run: dotnet restore
