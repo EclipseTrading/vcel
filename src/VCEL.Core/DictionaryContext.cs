@@ -4,7 +4,7 @@ using VCEL.Monad;
 
 namespace VCEL.Core;
 
-public readonly struct DictionaryContext<T> : IContext<T>
+public sealed class DictionaryContext<T> : IContext<T>
 {
     public DictionaryContext(IMonad<T> monad, IReadOnlyDictionary<string, object> dict)
     {

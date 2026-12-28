@@ -2,7 +2,7 @@
 
 namespace VCEL;
 
-internal struct OverrideAccessor<TMonad> : IValueAccessor<TMonad>
+internal sealed class OverrideAccessor<TMonad> : IValueAccessor<TMonad>
 {
     private readonly string propName;
     private IValueAccessor<TMonad>? baseAccessor;

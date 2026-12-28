@@ -1,6 +1,6 @@
 ﻿namespace VCEL.Core;
 
-public readonly struct DictionaryAccessor<T> : IValueAccessor<T>
+public sealed class DictionaryAccessor<T> : IValueAccessor<T>
 {
     private readonly string propName;
 

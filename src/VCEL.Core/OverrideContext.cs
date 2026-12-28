@@ -4,7 +4,7 @@ using VCEL.Monad;
 
 namespace VCEL;
 
-public readonly struct OverrideContext<TMonad> : IContext<TMonad>
+public sealed class OverrideContext<TMonad> : IContext<TMonad>
 {
     private readonly IContext<TMonad> context;
 

@@ -4,7 +4,7 @@ using VCEL.Monad;
 
 namespace VCEL.CSharp;
 
-public readonly struct CSharpPropertyValueAccessor : IValueAccessor<string>
+public sealed class CSharpPropertyValueAccessor : IValueAccessor<string>
 {
     private readonly IMonad<string> monad;
     private readonly string propName;

@@ -2,7 +2,7 @@
 
 namespace VCEL.Core.Expression.Impl;
 
-internal readonly struct UnitAccessor<TMonad> : IValueAccessor<TMonad>
+internal sealed class UnitAccessor<TMonad> : IValueAccessor<TMonad>
 {
     private readonly IMonad<TMonad> monad;
 
