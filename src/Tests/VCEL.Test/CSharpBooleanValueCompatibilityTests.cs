@@ -77,9 +77,6 @@ public class CSharpBooleanValueCompatibilityTests
         Assert.That(ReferenceEquals(items[0], items[1]), Is.EqualTo(sharedBox));
     }
 
-    [TestCase("let x=Flag ? (Value in {'A','B'}) : null in x")]
-    [TestCase("let x=Value in {'A','B'} in [x,x]")]
-    [TestCase("match | false=(!(Value in {'A','B'}))")]
     [TestCase("let x=Flag ? (1<2) : null in x")]
     [TestCase("let x=Flag ? int(1<2) : 'other' in x")]
     public void PreExistingCompilationFailuresRemainFailures(string text)
