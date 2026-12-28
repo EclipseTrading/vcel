@@ -1,10 +1,13 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using VCEL.Monad;
 
 namespace VCEL.Core.Expression.Impl;
 
 public class UnaryMinusExpr<TMonad> : IExpression<TMonad>
 {
+    private readonly Func<object?, TMonad> bindFunc;
+
     public IExpression<TMonad> Expr { get; }
 
     public UnaryMinusExpr(
@@ -13,6 +16,7 @@ public class UnaryMinusExpr<TMonad> : IExpression<TMonad>
     {
         Monad = monad;
         Expr = expr;
+        bindFunc = Bind;
     }
 
     public IMonad<TMonad> Monad { get; }
@@ -22,39 +26,40 @@ public class UnaryMinusExpr<TMonad> : IExpression<TMonad>
     public TMonad Evaluate(IContext<TMonad> context)
     {
         var result = Expr.Evaluate(context);
-        return Monad.Bind(result, Bind);
-        TMonad Bind(object? o)
-            => TryNegate(o, out var r) ? Monad.Lift(r) : Monad.Unit;
+        return Monad.Bind(result, bindFunc);
+    }
 
-        bool TryNegate(object? o, out object? r)
+    private TMonad Bind(object? o)
+        => TryNegate(o, out var r) ? Monad.Lift(r) : Monad.Unit;
+
+    private static bool TryNegate(object? o, out object? r)
+    {
+        switch (o)
         {
-            switch(o)
-            {
-                case byte b:
-                    r = -b;
-                    return true;
-                case short s:
-                    r = -s;
-                    return true;
-                case int i:
-                    r = -i;
-                    return true;
-                case long l:
-                    r = -l;
-                    return true;
-                case float f:
-                    r = -f;
-                    return true;
-                case double d:
-                    r = -d;
-                    return true;
-                case decimal de:
-                    r = -de;
-                    return true;
-                default:
-                    r = null;
-                    return false;
-            }
+            case byte b:
+                r = -b;
+                return true;
+            case short s:
+                r = -s;
+                return true;
+            case int i:
+                r = -i;
+                return true;
+            case long l:
+                r = -l;
+                return true;
+            case float f:
+                r = -f;
+                return true;
+            case double d:
+                r = -d;
+                return true;
+            case decimal de:
+                r = -de;
+                return true;
+            default:
+                r = null;
+                return false;
         }
     }
 }
