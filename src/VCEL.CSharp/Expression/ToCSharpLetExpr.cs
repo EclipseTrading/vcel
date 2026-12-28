@@ -11,9 +11,15 @@ internal sealed class ToCSharpLetExpr(
     IExpression<string> expr)
     : IExpression<string>
 {
+    private readonly HashSet<string> bindingNames = new(bindings.Select(b => b.Item1));
+
     public IMonad<string> Monad { get; } = monad;
 
-    public IEnumerable<IDependency> Dependencies => [];
+    public IEnumerable<IDependency> Dependencies
+        => bindings
+            .SelectMany(b => b.Item2.Dependencies)
+            .Union(expr.Dependencies.Where(d => !(d is PropDependency p && bindingNames.Contains(p.Name))))
+            .Distinct();
 
     public string Evaluate(IContext<string> context)
     {

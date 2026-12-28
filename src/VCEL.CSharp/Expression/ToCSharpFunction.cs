@@ -26,7 +26,7 @@ internal class ToCSharpFunction : IExpression<string>
 
     public IMonad<string> Monad { get; }
 
-    public IEnumerable<IDependency> Dependencies => [];
+    public IEnumerable<IDependency> Dependencies => args.SelectMany(a => a.Dependencies).Distinct();
 
     public string Evaluate(IContext<string> context)
     {
