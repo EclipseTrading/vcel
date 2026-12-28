@@ -4,7 +4,7 @@ using VCEL.Monad;
 
 namespace VCEL;
 
-public readonly struct ObjectContext<TMonad> : IContext<TMonad>
+public sealed class ObjectContext<TMonad> : IContext<TMonad>
 {
     public IMonad<TMonad> Monad { get; }
 

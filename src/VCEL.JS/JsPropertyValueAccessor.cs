@@ -6,9 +6,9 @@ using VCEL.Monad;
 
 namespace VCEL.JS;
 
-public readonly struct JsPropertyValueAccessor : IValueAccessor<string>
+public sealed class JsPropertyValueAccessor : IValueAccessor<string>
 {
-    private readonly Dictionary<string, string> jsDatePropertyMethods = new()
+    private static readonly Dictionary<string, string> jsDatePropertyMethods = new()
     {
         { "Now", "getTime()" },
         { "Today", "getDate()" },

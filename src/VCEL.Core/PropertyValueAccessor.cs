@@ -3,9 +3,9 @@ using VCEL.Monad;
 
 namespace VCEL;
 
-public struct PropertyValueAccessor<TMonad> : IValueAccessor<TMonad>
+public sealed class PropertyValueAccessor<TMonad> : IValueAccessor<TMonad>
 {
-    private bool propSet = false;
+    private bool propSet;
     private PropertyInfo? prop;
     private readonly IMonad<TMonad> monad;
     private readonly string propName;

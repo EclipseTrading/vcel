@@ -6,7 +6,7 @@ using VCEL.Monad;
 
 namespace VCEL.CSharp;
 
-public readonly struct CSharpObjectContext(
+public sealed class CSharpObjectContext(
     IMonad<string> monad,
     object obj,
     IReadOnlyDictionary<string, Func<string>>? propertyFunc = null
