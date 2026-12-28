@@ -6,12 +6,15 @@ namespace VCEL.Core.Expression.Impl;
 
 public class MaybeDivide : DivideExpr<Maybe<object>>
 {
+    private readonly Func<object?, object?, Maybe<object>> evalFunc;
+
     public MaybeDivide(
         IMonad<Maybe<object>> monad,
         IExpression<Maybe<object>> left,
         IExpression<Maybe<object>> right)
         : base(monad, left, right)
     {
+        evalFunc = Eval;
     }
 
     public override Maybe<object> Evaluate(IContext<Maybe<object>> context)
@@ -19,14 +22,14 @@ public class MaybeDivide : DivideExpr<Maybe<object>>
         var l = Left.Evaluate(context);
         var r = Right.Evaluate(context);
 
-        return Monad.Bind(l, r, Eval);
+        return Monad.Bind(l, r, evalFunc);
+    }
 
-        Maybe<object> Eval(object? lv, object? rv)
-        {
-            return IsZeroOrNonNumeric(rv)
-                ? Maybe<object>.None
-                : Evaluate(lv, rv);
-        }
+    private Maybe<object> Eval(object? lv, object? rv)
+    {
+        return IsZeroOrNonNumeric(rv)
+            ? Maybe<object>.None
+            : Evaluate(lv, rv);
     }
 
     private static bool IsZeroOrNonNumeric(object? rv)

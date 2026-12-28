@@ -7,6 +7,8 @@ namespace VCEL.Core.Expression.Impl;
 
 public class GuardExpr<TMonad> : IExpression<TMonad>
 {
+    private readonly Func<object?, IContext<TMonad>, int, TMonad> bindNextFunc;
+
     public IReadOnlyList<(IExpression<TMonad> Cond, IExpression<TMonad> Res)> Clauses { get; }
     public IExpression<TMonad>? Otherwise { get; }
 
@@ -18,6 +20,7 @@ public class GuardExpr<TMonad> : IExpression<TMonad>
         Monad = monad;
         Clauses = clauses;
         Otherwise = otherwise;
+        bindNextFunc = BindNext;
     }
 
     public IMonad<TMonad> Monad { get; }
@@ -30,26 +33,21 @@ public class GuardExpr<TMonad> : IExpression<TMonad>
 
 
     public TMonad Evaluate(IContext<TMonad> context)
-    {
-        return Next(Clauses.GetEnumerator());
+        => EvalClause(context, 0);
 
-        TMonad Eval(IEnumerator<(IExpression<TMonad> Cond, IExpression<TMonad> Res)> ce)
+    private TMonad EvalClause(IContext<TMonad> context, int index)
+    {
+        if (index >= Clauses.Count)
         {
-            var result = ce.Current.Cond.Evaluate(context);
-            return Monad.Bind(
-                result,
-                BindNext);
-            TMonad BindNext(object? r)
-                => r is bool b
-                    ? (b ? ce.Current.Res.Evaluate(context) : Next(ce))
-                    : Monad.Unit;
+            return Otherwise == null ? Monad.Unit : Otherwise.Evaluate(context);
         }
 
-        TMonad Next(IEnumerator<(IExpression<TMonad>, IExpression<TMonad>)> ce)
-            => ce.MoveNext()
-                ? Eval(ce)
-                : Otherwise == null
-                    ? Monad.Unit
-                    : Otherwise.Evaluate(context);
+        var result = Clauses[index].Cond.Evaluate(context);
+        return Monad.Bind(result, context, bindNextFunc, index);
     }
+
+    private TMonad BindNext(object? r, IContext<TMonad> context, int index)
+        => r is bool b
+            ? (b ? Clauses[index].Res.Evaluate(context) : EvalClause(context, index + 1))
+            : Monad.Unit;
 }
