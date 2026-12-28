@@ -225,7 +225,10 @@ public class CSharpStaticBindingTests
         {
             var row = new ObservedRow(1d, 1d);
             Assert.That(Compile(text, legacy)(row), Is.EqualTo(expected).And.TypeOf(expected.GetType()));
-            Assert.That(row.Reads, Is.EqualTo(new[] { "Value", "Value", "Other", "Other" }));
+            var expectedReads = asCondition
+                ? new[] { "Value", "Other" }
+                : new[] { "Value", "Value", "Other", "Other" };
+            Assert.That(row.Reads, Is.EqualTo(expectedReads));
             row.Reads.Clear();
             Assert.Throws<InvalidOperationException>(() => Compile(failingText, legacy)(row));
             Assert.That(row.Reads, Is.EqualTo(new[] { "Fail" }));

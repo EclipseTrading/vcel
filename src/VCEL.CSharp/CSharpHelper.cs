@@ -34,30 +34,33 @@ public static class CSharpHelper
     }
 
     public static bool UpCastCompare(object? l, object? r, string opName)
-    {
-        if (!(l is IComparable) || !(r is IComparable))
-            return false;
+        => l is IComparable && r is IComparable
+            && UpCastExtensions.TryCompare(l, r, out var comparison)
+            && EvaluateComparison(comparison, opName);
 
-        var lv = l;
-        var rv = r;
-        if (lv.GetType() != rv.GetType())
+    public static bool UpCastCompare(object? l, int r, string opName)
+        => UpCastExtensions.TryCompare(l, r, out var comparison)
+            && EvaluateComparison(comparison, opName);
+
+    public static bool UpCastCompare(object? l, long r, string opName)
+        => UpCastExtensions.TryCompare(l, r, out var comparison)
+            && EvaluateComparison(comparison, opName);
+
+    public static bool UpCastCompare(object? l, float r, string opName)
+        => UpCastExtensions.TryCompare(l, r, out var comparison)
+            && EvaluateComparison(comparison, opName);
+
+    public static bool UpCastCompare(object? l, double r, string opName)
+        => UpCastExtensions.TryCompare(l, r, out var comparison)
+            && EvaluateComparison(comparison, opName);
+
+    private static bool EvaluateComparison(int comparison, string opName)
+        => opName switch
         {
-            if (!UpCastExtensions.UpCast(ref lv, ref rv))
-                return false;
-        }
-
-        switch (opName)
-        {
-            case ">":
-                return ((IComparable) lv).CompareTo(rv) > 0;
-            case ">=":
-                return ((IComparable) lv).CompareTo(rv) >= 0;
-            case "<":
-                return ((IComparable) lv).CompareTo(rv) < 0;
-            case "<=":
-                return ((IComparable) lv).CompareTo(rv) <= 0;
-        }
-
-        return false;
-    }
+            ">" => comparison > 0,
+            ">=" => comparison >= 0,
+            "<" => comparison < 0,
+            "<=" => comparison <= 0,
+            _ => false
+        };
 }
