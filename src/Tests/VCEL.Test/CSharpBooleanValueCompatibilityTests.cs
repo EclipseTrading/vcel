@@ -41,7 +41,7 @@ public class CSharpBooleanValueCompatibilityTests
     [TestCase("match | false=(int(Value<Other)==1)", null)]
     public void ValuesPreservePrePr106ResultsAndTypes(string text, object? expected)
     {
-        var parsed = CSharpExpression.ParseDelegateWithMembers(text);
+        var parsed = CSharpExpression.ParseDelegate(text);
         Assert.That(parsed.Success, Is.True, text);
         var result = parsed.Expression.Evaluate(new Row());
         Assert.That(result, Is.EqualTo(expected), text);
@@ -53,7 +53,7 @@ public class CSharpBooleanValueCompatibilityTests
     [TestCase("let x=Flag ? int(bool(Value<Other)) : 'other' in x", 1)]
     public void SelectedComparisonValuesPreservePrePr106Types(string text, object expected)
     {
-        var parsed = CSharpExpression.ParseDelegateWithMembers(text);
+        var parsed = CSharpExpression.ParseDelegate(text);
         Assert.That(parsed.Success, Is.True, text);
         var result = parsed.Expression.Evaluate(new Row { Flag = true });
         Assert.That(result, Is.EqualTo(expected).And.TypeOf(expected.GetType()));
@@ -66,7 +66,7 @@ public class CSharpBooleanValueCompatibilityTests
     [TestCase("let x=int(1<2) in [x,x]", false, 1)]
     public void ComparisonBindingsPreservePrePr106BoxingIdentity(string text, bool sharedBox, object expected)
     {
-        var parsed = CSharpExpression.ParseDelegateWithMembers(text);
+        var parsed = CSharpExpression.ParseDelegate(text);
         Assert.That(parsed.Success, Is.True, text);
         var result = parsed.Expression.Evaluate(new Row());
         Assert.That(result, Is.TypeOf<List<object>>());
@@ -81,7 +81,7 @@ public class CSharpBooleanValueCompatibilityTests
     [TestCase("let x=Flag ? int(1<2) : 'other' in x")]
     public void PreExistingCompilationFailuresRemainFailures(string text)
     {
-        var parsed = CSharpExpression.ParseDelegateWithMembers(text);
+        var parsed = CSharpExpression.ParseDelegate(text);
         Assert.That(parsed.Success, Is.False, text);
         Assert.That(parsed.ParseErrors, Is.Not.Empty);
     }
@@ -90,7 +90,7 @@ public class CSharpBooleanValueCompatibilityTests
     [TestCase("match | false=(Fail in {'A','B'})")]
     public void UnselectedBooleanValuesPreserveNullWithoutReadingOperands(string text)
     {
-        var parsed = CSharpExpression.ParseDelegateWithMembers(text);
+        var parsed = CSharpExpression.ParseDelegate(text);
         Assert.That(parsed.Success, Is.True, text);
         var row = new Row();
         Assert.That(parsed.Expression.Evaluate(row), Is.Null);

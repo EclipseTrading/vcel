@@ -20,7 +20,6 @@ public class CSharpCodeSnapshotTests
         public string Name { get; set; } = "";
         public string Expression { get; set; } = "";
         public string CSharp { get; set; } = "";
-        public bool WithMembers { get; set; }
         public string[] Members { get; set; } = [];
     }
 
@@ -52,31 +51,30 @@ public class CSharpCodeSnapshotTests
     [TestCaseSource(nameof(Snapshots))]
     public void GeneratedCodeMatchesSnapshot(Snapshot snapshot)
     {
-        var (actual, members) = Generate(snapshot.Expression, snapshot.WithMembers);
+        var (actual, members) = Generate(snapshot.Expression);
         Assert.That(actual, Is.EqualTo(snapshot.CSharp),
             $"Generated C# changed for: {snapshot.Expression}\nReview the change before editing Snapshots/CSharpCode.json.");
         Assert.That(members, Is.EqualTo(snapshot.Members));
     }
 
-    internal static (string Code, string[] Members) Generate(string expression, bool withMembers)
+    internal static (string Code, string[] Members) Generate(string expression)
     {
-        if (!withMembers)
-        {
-            var parsed = CSharpExpression.ParseCode(expression);
-            Assert.That(parsed.Success, Is.True, $"Failed to parse snapshot expression: {expression}");
-            return (parsed.Expression.Evaluate(new object()), []);
-        }
-
-        var parser = new ExpressionParser<string>(new AdvanceToCSharpCodeFactory(ConcatStringMonad.Instance));
-        var advanced = parser.Parse(expression);
-        Assert.That(advanced.Success, Is.True, $"Failed to parse snapshot expression: {expression}");
-        var dependencies = advanced.Expression.Dependencies.OfType<CSharpMemberDependency>().ToArray();
-        var code = advanced.Expression.Evaluate(new CSharpObjectContext(ConcatStringMonad.Instance, Constants.DefaultContext));
+        var parser = new ExpressionParser<string>(new ToCSharpCodeFactory(ConcatStringMonad.Instance, new VCEL.CSharp.Expression.Func.DefaultCSharpFunctions()));
+        var parsed = parser.Parse(expression);
+        Assert.That(parsed.Success, Is.True, $"Failed to parse snapshot expression: {expression}");
+        var dependencies = parsed.Expression.Dependencies.OfType<CSharpMemberDependency>().ToArray();
+        var code = parsed.Expression.Evaluate(new CSharpObjectContext(ConcatStringMonad.Instance, Constants.DefaultContext));
         string Normalize(string value)
         {
             for (var i = 0; i < dependencies.Length; i++)
             {
-                value = Regex.Replace(value, $@"\b{Regex.Escape(dependencies[i].Name)}\b", $"snapshot_set_{i}");
+                var name = dependencies[i].Name;
+                var placeholder = name.StartsWith("__vcel_let_", StringComparison.Ordinal)
+                    ? $"snapshot_let_{i}"
+                    : name.StartsWith("__vcel_match_", StringComparison.Ordinal)
+                        ? $"snapshot_match_{i}"
+                        : $"snapshot_set_{i}";
+                value = Regex.Replace(value, $@"\b{Regex.Escape(name)}\b", placeholder);
             }
             return value;
         }

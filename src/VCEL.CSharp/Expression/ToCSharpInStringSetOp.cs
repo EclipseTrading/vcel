@@ -34,13 +34,18 @@ internal class ToCSharpInStringSetOp : IExpression<string>
 
     public string Evaluate(IContext<string> context)
     {
-        var contextPropName = $"({context.Value}.{propertyExpr.Name})";
+        var contextPropName = GetTargetExpression(context);
         return $@"({contextPropName} is string ? {setMemberName}.Contains({contextPropName}.ToString()) : false)";
     }
 
     internal string EvaluateCondition(IContext<string> context)
     {
-        var contextPropName = $"({context.Value}.{propertyExpr.Name})";
+        var contextPropName = GetTargetExpression(context);
         return $@"({contextPropName} is string ? {setMemberName}.Contains((string){contextPropName}) : false)";
     }
+
+    private string GetTargetExpression(IContext<string> context)
+        => propertyExpr.TryGetRawValue(context, out var raw)
+            ? raw
+            : propertyExpr.Evaluate(context);
 }

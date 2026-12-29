@@ -267,10 +267,8 @@ public class CSharpArithmeticAllocationTests
 
     private static Func<object, object?> Compile(string text)
     {
-        var parsed = CSharpExpression.ParseCode(text);
-        Assert.That(parsed.Success, Is.True);
-        var code = parsed.Expression.Evaluate(new object());
-        var (type, errors) = CodeGenCSharpClass.Generate("ArithmeticTest", code);
+        var (code, members) = CSharpCodeSnapshotTests.Generate(text);
+        var (type, errors) = CodeGenCSharpClass.Generate("ArithmeticTest", code, members);
         if (errors != null)
         {
             TestContext.WriteLine(code);

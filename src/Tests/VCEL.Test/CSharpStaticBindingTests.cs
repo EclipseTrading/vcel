@@ -240,7 +240,7 @@ public class CSharpStaticBindingTests
 
     private static (string Code, string[] Members) Generate(string text)
     {
-        var parser = new ExpressionParser<string>(new AdvanceToCSharpCodeFactory(ConcatStringMonad.Instance));
+        var parser = new ExpressionParser<string>(new ToCSharpCodeFactory(ConcatStringMonad.Instance));
         var parsed = parser.Parse(text);
         Assert.That(parsed.Success, Is.True, text);
         return (parsed.Expression.Evaluate(new CSharpObjectContext(ConcatStringMonad.Instance, Constants.DefaultContext)),

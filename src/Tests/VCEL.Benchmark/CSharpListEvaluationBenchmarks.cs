@@ -1,4 +1,4 @@
-﻿using BenchmarkDotNet.Attributes;
+using BenchmarkDotNet.Attributes;
 using VCEL.Core.Lang;
 using VCEL.CSharp;
 using VCEL.Monad.Maybe;
@@ -14,7 +14,7 @@ public class CSharpListEvaluationBenchmarks
 
     private static readonly IExpression<Maybe<object>> VcelExprListGuard = VCExpression.ParseMaybe(Expressions.setGuard).Expression;
     private static readonly IExpression<object?> CSharpExprListGuard = CSharpExpression.ParseMethod(Expressions.setGuard).Expression;
-    private static readonly IExpression<object?> CSharpExprListGuard_Members = CSharpExpression.ParseMethodWithMembers(Expressions.setGuard).Expression;
+    private static readonly IExpression<object?> CSharpExprListGuard_Members = CSharpExpression.ParseMethod(Expressions.setGuard).Expression;
 
     private static readonly object testRow = new{ p = "p1", d = "d1"};
 

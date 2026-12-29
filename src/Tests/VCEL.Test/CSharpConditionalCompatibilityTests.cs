@@ -157,10 +157,8 @@ public class CSharpConditionalCompatibilityTests
 
     private static Func<object, object?> Compile(string text)
     {
-        var parsed = CSharpExpression.ParseCode(text);
-        Assert.That(parsed.Success, Is.True);
-        var code = parsed.Expression.Evaluate(new object());
-        var (type, errors) = CodeGenCSharpClass.Generate("ConditionalCompatibility", code);
+        var (code, members) = CSharpCodeSnapshotTests.Generate(text);
+        var (type, errors) = CodeGenCSharpClass.Generate("ConditionalCompatibility", code, members);
         Assert.That(type, Is.Not.Null, () => $"{code}\n{string.Join(Environment.NewLine, errors!.Diagnostics)}");
         return type!.GetMethod("Evaluate")!.CreateDelegate<Func<object, object?>>();
     }

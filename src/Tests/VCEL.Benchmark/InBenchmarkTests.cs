@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using BenchmarkDotNet.Attributes;
 using VCEL.Core.Helper;
@@ -27,10 +27,10 @@ public class InBenchmarkTests
         var vcelString50 = $"a in {{{string.Join(", ", Enumerable.Range(1, 50).Select(i => $"'ABCDE{i}'"))}}}";
         vcelExpressionFor10Items = VCExpression.ParseDefault(vcelString10).Expression;
         csharpExpressionFor10Items = CSharpExpression.ParseMethod(vcelString10).Expression;
-        csharpNextGenExpressionFor10Items = CSharpExpression.ParseMethodWithMembers(vcelString10).Expression;
+        csharpNextGenExpressionFor10Items = CSharpExpression.ParseMethod(vcelString10).Expression;
         vcelExpressionFor50Items = VCExpression.ParseDefault(vcelString50).Expression;
         csharpExpressionFor50Items = CSharpExpression.ParseMethod(vcelString50).Expression;
-        csharpNextGenExpressionFor50Items = CSharpExpression.ParseMethodWithMembers(vcelString50).Expression;
+        csharpNextGenExpressionFor50Items = CSharpExpression.ParseMethod(vcelString50).Expression;
     }
         
     [Benchmark]

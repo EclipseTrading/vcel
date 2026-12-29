@@ -33,7 +33,7 @@ public class CSharpMemberDependencyTests
         object? codeValue,
         object? expected)
     {
-        var parsed = CSharpExpression.ParseMethodWithMembers(exprText);
+        var parsed = CSharpExpression.ParseMethod(exprText);
         Assert.That(
             parsed.Success,
             Is.True,

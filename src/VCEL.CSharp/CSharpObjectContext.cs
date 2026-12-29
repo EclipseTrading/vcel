@@ -16,6 +16,8 @@ public sealed class CSharpObjectContext(
 
     public object Object { get; } = obj;
 
+    internal bool HasOverrides => propertyFunc is { Count: > 0 };
+
     public CSharpObjectContext WithOverrides(IReadOnlyDictionary<string, Func<string>> overridePropertyFunc)
     {
         if (propertyFunc is null) 
