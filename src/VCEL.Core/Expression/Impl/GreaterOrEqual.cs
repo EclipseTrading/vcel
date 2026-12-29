@@ -15,22 +15,7 @@ public class GreaterOrEqual<T> : BinaryExprBase<T>
     }
 
     public override T Evaluate(object? lv, object? rv)
-    {
-        if(lv is IComparable cl && rv?.GetType() == lv?.GetType())
-        {
-            return Monad.Lift(cl.CompareTo(rv) >= 0);
-        }
-
-        if (lv == null || rv == null)
-        {
-            return Monad.Unit;
-        }
-
-        if (UpCastExtensions.UpCast(ref lv, ref rv) && lv is IComparable lc)
-        {
-            return Monad.Lift(lc.CompareTo(rv) >= 0);
-        }
-
-        return Monad.Unit;
-    }
+        => UpCastExtensions.TryCompare(lv, rv, out var comparison)
+            ? Monad.Lift(comparison >= 0)
+            : Monad.Unit;
 }

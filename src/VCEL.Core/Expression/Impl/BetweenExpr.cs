@@ -36,23 +36,14 @@ public class BetweenExpr<T> : IExpression<T>
 
     private T EvaluateBetween(object? l, object? first, object? second)
     {
-        if (l is IComparable left)
+        if (l is IComparable)
         {
-            int frCmp = -1;
-            int toCmp = 1;
-
-            if (first?.GetType() == l?.GetType() || UpCastExtensions.UpCast(ref first!, ref l!))
-            {
-                frCmp = left.CompareTo(first);
-            }
-
-            if (second?.GetType() == l?.GetType() || UpCastExtensions.UpCast(ref second!, ref l!))
-            {
-                toCmp = left.CompareTo(second);
-            }
+            var frCmp = UpCastExtensions.TryCompare(l, first, out var fr) ? fr : -1;
+            var toCmp = UpCastExtensions.TryCompare(l, second, out var to) ? to : 1;
 
             return Monad.Lift(frCmp >= 0 && toCmp <= 0);
         }
+
         return Monad.Lift(false);
     }
 }
