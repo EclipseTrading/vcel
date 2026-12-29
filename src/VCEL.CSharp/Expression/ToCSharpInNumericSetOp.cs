@@ -19,7 +19,7 @@ internal class ToCSharpInNumericSetOp : IExpression<string>
         setMemberName = $"numeric_set_{Interlocked.Increment(ref setCounter)}";
         var memberDependency = new CSharpMemberDependency(
             setMemberName,
-            $"private static readonly HashSet<double> {setMemberName} = [{string.Join(",", setExpr.Set.Select(x => $@"{x.ToString()}d"))}];");
+            $"private static readonly HashSet<double> {setMemberName} = [{string.Join(",", setExpr.Set.Select(x => $@"{x.ToString()}d").Distinct())}];");
 
         this.propertyExpr = propertyExpr;
         Monad = monad;

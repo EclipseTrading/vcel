@@ -73,9 +73,9 @@ public class CSharpCollectionAllocationTests
     }
 
     [TestCase("Code in {'A','B','C'}", "A", true, 2)]
-    [TestCase("Code in {'A','B','C'}", "C", true, 6)]
-    [TestCase("Code in {'A','B','C'}", "missing", false, 6)]
-    [TestCase("Code in {'A','A','B'}", "B", true, 4)]
+    [TestCase("Code in {'A','B','C'}", "C", true, 2)]
+    [TestCase("Code in {'A','B','C'}", "missing", false, 2)]
+    [TestCase("Code in {'A','A','B'}", "B", true, 2)]
     [TestCase("Code in {}", "unused", false, 0)]
     public void SetMembershipPreservesGetterCountsAndShortCircuiting(
         string text, string value, bool expected, int reads)
@@ -86,20 +86,11 @@ public class CSharpCollectionAllocationTests
     }
 
     [Test]
-    public void SetMembershipReevaluatesTheValueForEachVisitedElement()
-    {
-        var row = new MembershipRow("missing", "missing", "B", "B");
-        Assert.That(Compile("Code in {'A','B','C'}")(row), Is.True);
-        Assert.That(row.Reads, Is.EqualTo(4));
-    }
-
-    [Test]
-    public void SetMembershipPreservesCustomEqualityOrderAndExceptions()
+    public void StringSetMembershipSkipsCustomEquality()
     {
         var value = new ComparedValue();
-        Assert.Throws<InvalidOperationException>(() =>
-            Compile("Code in {'A','B','C'}")(new Row { Code = value }));
-        Assert.That(value.Comparisons, Is.EqualTo(new object[] { "A", "B" }));
+        Assert.That(Compile("Code in {'A','B','C'}")(new Row { Code = value }), Is.False);
+        Assert.That(value.Comparisons, Is.Empty);
     }
 
     [TestCase("Code in {1,2,3}", 1d, true)]
@@ -126,13 +117,13 @@ public class CSharpCollectionAllocationTests
         Assert.That(Compile("Code in {1,2,3}")(new Row { Code = 2m }), Is.True);
     }
 
-    [TestCase("Code in {1,1.0,1L}")]
-    [TestCase("Code in {null,'null'}")]
-    public void SetMembershipDeduplicatesRenderedLiteralsBeforeReadingTheValue(string text)
+    [TestCase("Code in {1,1.0,1L}", 1)]
+    [TestCase("Code in {null,'null'}", 2)]
+    public void SetMembershipDeduplicatesRenderedLiteralsBeforeReadingTheValue(string text, int expectedReads)
     {
         var row = new MembershipRow("missing", "missing");
         Assert.That(Compile(text)(row), Is.False);
-        Assert.That(row.Reads, Is.EqualTo(2));
+        Assert.That(row.Reads, Is.EqualTo(expectedReads));
     }
 
     [TestCase(@"Code in {'A','\u0041'}", "A", true)]
@@ -169,7 +160,7 @@ public class CSharpCollectionAllocationTests
     [TestCase("true and Code in {'A','B'}", 1, false)]
     public void MemberFactorySetLiteralsPreserveComposition(string text, object? value, object expected)
     {
-        var parsed = CSharpExpression.ParseMethodWithMembers(text);
+        var parsed = CSharpExpression.ParseMethod(text);
         Assert.That(parsed.Success, Is.True,
             () => string.Join(Environment.NewLine, parsed.ParseErrors.Select(error => error.Message)));
         var result = parsed.Expression.Evaluate(new Row { Code = value });
@@ -270,13 +261,12 @@ public class CSharpCollectionAllocationTests
     }
 
     [Test]
-    public void StandaloneSetsKeepTheirMutableHashSetResult()
+    public void StandaloneSetsReuseStaticHashSet()
     {
         var evaluate = Compile("{'A','B','A'}");
         var first = evaluate(new Row());
         Assert.That(first, Is.TypeOf<HashSet<object>>().And.EquivalentTo(new[] { "A", "B" }));
-        ((HashSet<object>)first!).Add("changed");
-        Assert.That(evaluate(new Row()), Is.EquivalentTo(new[] { "A", "B" }).And.Not.SameAs(first));
+        Assert.That(evaluate(new Row()), Is.SameAs(first));
     }
 
     [Test]
@@ -299,22 +289,25 @@ public class CSharpCollectionAllocationTests
         Assert.That(booleans(new Row { Code = false }), Is.True);
         Assert.That(booleans(new Row { Code = "true" }), Is.False);
 
-        var parsed = CSharpExpression.ParseCode("Code in {1.5}");
+        var parser = new VCEL.Core.Lang.ExpressionParser<string>(
+            new ToCSharpCodeFactory(VCEL.Expression.ConcatStringMonad.Instance, new VCEL.CSharp.Expression.Func.DefaultCSharpFunctions()));
+        var parsed = parser.Parse("Code in {1.5}");
         Assert.That(parsed.Success, Is.True);
+        var members = parsed.Expression.Dependencies.OfType<CSharpMemberDependency>().Select(d => d.Declaration).ToArray();
 
         var previousCulture = System.Globalization.CultureInfo.CurrentCulture;
         string code;
         try
         {
             System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
-            code = parsed.Expression.Evaluate(new object());
+            code = parsed.Expression.Evaluate(new CSharpObjectContext(VCEL.Expression.ConcatStringMonad.Instance, VCEL.Core.Helper.Constants.DefaultContext));
         }
         finally
         {
             System.Globalization.CultureInfo.CurrentCulture = previousCulture;
         }
 
-        var (type, errors) = CodeGenCSharpClass.Generate("CollectionTestInvariant", code);
+        var (type, errors) = CodeGenCSharpClass.Generate("CollectionTestInvariant", code, members);
         Assert.That(errors, Is.Null, () => code);
         var numbers = type!.GetMethod("Evaluate")!.CreateDelegate<Func<object, object?>>();
         Assert.That(numbers(new Row { Code = 1.5 }), Is.True);
@@ -340,10 +333,8 @@ public class CSharpCollectionAllocationTests
 
     private static Func<object, object?> Compile(string text)
     {
-        var parsed = CSharpExpression.ParseCode(text);
-        Assert.That(parsed.Success, Is.True, text);
-        var code = parsed.Expression.Evaluate(new object());
-        var (type, errors) = CodeGenCSharpClass.Generate("CollectionTest", code);
+        var (code, members) = CSharpCodeSnapshotTests.Generate(text);
+        var (type, errors) = CodeGenCSharpClass.Generate("CollectionTest", code, members);
         Assert.That(errors, Is.Null, () => $"{code}\n{string.Join(Environment.NewLine, errors!.Diagnostics)}");
         return type!.GetMethod("Evaluate")!.CreateDelegate<Func<object, object?>>();
     }

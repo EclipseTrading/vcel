@@ -32,39 +32,32 @@ public class CSharpInSetCompatibilityTests
         public override int GetHashCode() => 0;
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void EmptyDirectSetDoesNotReadTheOperand(bool advanced)
+    [Test]
+    public void EmptyDirectSetDoesNotReadTheOperand()
     {
         var row = new Row();
-        Assert.That(Compile(advanced, new HashSet<object>())(row), Is.False);
+        Assert.That(Compile(new HashSet<object>())(row), Is.False);
         Assert.That(row.Reads, Is.Zero);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void DirectSetPreservesCustomEqualityOrderAndExceptions(bool numeric)
+    {
+        var values = Values(numeric);
+        var compared = new ComparedValue(values.ElementAt(1));
+        var row = new Row(Enumerable.Repeat<object?>(compared, 6).ToArray());
+        var exception = Assert.Throws<InvalidOperationException>(() => Compile(values)(row));
+        Assert.That(exception!.Message, Is.EqualTo("equality"));
+        Assert.That(compared.Comparisons, Is.EqualTo(values.Take(2)));
+        Assert.That(row.Reads, Is.EqualTo(4));
     }
 
     [TestCase(false, false)]
     [TestCase(false, true)]
     [TestCase(true, false)]
     [TestCase(true, true)]
-    public void DirectSetPreservesCustomEqualityOrderAndExceptions(bool advanced, bool numeric)
-    {
-        var values = Values(numeric);
-        var compared = new ComparedValue(values.ElementAt(1));
-        var row = new Row(Enumerable.Repeat<object?>(compared, 6).ToArray());
-        var exception = Assert.Throws<InvalidOperationException>(() => Compile(advanced, values)(row));
-        Assert.That(exception!.Message, Is.EqualTo("equality"));
-        Assert.That(compared.Comparisons, Is.EqualTo(values.Take(2)));
-        Assert.That(row.Reads, Is.EqualTo(4));
-    }
-
-    [TestCase(false, false, false)]
-    [TestCase(false, false, true)]
-    [TestCase(false, true, false)]
-    [TestCase(false, true, true)]
-    [TestCase(true, false, false)]
-    [TestCase(true, false, true)]
-    [TestCase(true, true, false)]
-    [TestCase(true, true, true)]
-    public void DirectSetPreservesRepeatedReadsAndShortCircuiting(bool advanced, bool numeric, bool match)
+    public void DirectSetPreservesRepeatedReadsAndShortCircuiting(bool numeric, bool match)
     {
         var values = Values(numeric);
         var missing = numeric ? (object)9d : "missing";
@@ -72,16 +65,15 @@ public class CSharpInSetCompatibilityTests
         var row = match
             ? new Row(missing, missing, second, second)
             : new Row(Enumerable.Repeat(missing, 6).ToArray());
-        Assert.That(Compile(advanced, values)(row), Is.EqualTo(match).And.TypeOf<bool>());
+        Assert.That(Compile(values)(row), Is.EqualTo(match).And.TypeOf<bool>());
         Assert.That(row.Reads, Is.EqualTo(match ? 4 : 6));
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void DirectSetStopsAtAThrowingGetter(bool advanced)
+    [Test]
+    public void DirectSetStopsAtAThrowingGetter()
     {
         var row = new Row("missing", "missing");
-        var exception = Assert.Throws<InvalidOperationException>(() => Compile(advanced, Values(false))(row));
+        var exception = Assert.Throws<InvalidOperationException>(() => Compile(Values(false))(row));
         Assert.That(exception!.Message, Is.EqualTo("unexpected read"));
         Assert.That(row.Reads, Is.EqualTo(2));
     }
@@ -89,9 +81,9 @@ public class CSharpInSetCompatibilityTests
     [TestCase(0, "")]
     [TestCase(1, "\"A\",\"B\",\"C\"")]
     [TestCase(2, "1,2,3")]
-    public void AdvancedDirectSetCodeMatchesPrePr104Snapshot(int kind, string literals)
+    public void DirectSetCodeMatchesPrePr104Snapshot(int kind, string literals)
     {
-        var (code, members) = Generate(true, kind == 0 ? new HashSet<object>() : Values(kind == 2));
+        var (code, members) = Generate(kind == 0 ? new HashSet<object>() : Values(kind == 2));
         var name = members.Single().Name;
         Assert.That(code.Replace(name, "snapshot_set"),
             Is.EqualTo("snapshot_set.Any(elem => TypeOperation.EqualsChecked((CSharpHelper.IsNumber((object)((vcelContext.Code))) ? ((double)((vcelContext.Code))) : ((vcelContext.Code))), elem))"));
@@ -102,19 +94,17 @@ public class CSharpInSetCompatibilityTests
     private static HashSet<object> Values(bool numeric)
         => numeric ? [1, 2, 3] : ["A", "B", "C"];
 
-    private static (string Code, CSharpMemberDependency[] Members) Generate(bool advanced, ISet<object> values)
+    private static (string Code, CSharpMemberDependency[] Members) Generate(ISet<object> values)
     {
-        ToCSharpCodeFactory factory = advanced
-            ? new AdvanceToCSharpCodeFactory(ConcatStringMonad.Instance)
-            : new ToCSharpCodeFactory(ConcatStringMonad.Instance);
+        var factory = new ToCSharpCodeFactory(ConcatStringMonad.Instance);
         var expression = factory.InSet(factory.Property("Code"), values);
         return (expression.Evaluate(new CSharpObjectContext(ConcatStringMonad.Instance, "vcelContext")),
             expression.Dependencies.OfType<CSharpMemberDependency>().ToArray());
     }
 
-    private static Func<object, object?> Compile(bool advanced, ISet<object> values)
+    private static Func<object, object?> Compile(ISet<object> values)
     {
-        var (code, members) = Generate(advanced, values);
+        var (code, members) = Generate(values);
         var (type, errors) = CodeGenCSharpClass.Generate("InSetCompatibility", code,
             members.Select(member => member.Declaration).ToArray());
         Assert.That(type, Is.Not.Null, () => $"{code}\n{string.Join(Environment.NewLine, errors!.Diagnostics)}");

@@ -29,14 +29,20 @@ public class ToCSharpCodeFactory : ExpressionFactory<string>
     public override IExpression<string> InSet(IExpression<string> l, ISet<object> set)
         => new ToCSharpInOp(Monad, l, Set(set));
 
-    public override IExpression<string> In(IExpression<string> l, IExpression<string> r)
-        => new ToCSharpInOp(Monad, l, r);
+    public override IExpression<string> In(IExpression<string> l, IExpression<string> r) => (l, r) switch
+    {
+        (_, ToCSharpSetOp { Set.Count: 0 }) => Bool(false),
+        (ToCSharpPropertyOp pro, ToCSharpSetOp set) when set.Set.All(i => i is string) => new ToCSharpInStringSetOp(Monad, pro, set),
+        (ToCSharpPropertyOp pro, ToCSharpSetOp set) when set.Set.All(CSharpHelper.IsNumber) => new ToCSharpInNumericSetOp(Monad, pro, set),
+        (_, ToCSharpSetOp set) => new ToCSharpInOp(Monad, l, new ToCSharpLiteralSetOp(Monad, set.Set)),
+        _ => new ToCSharpInOp(Monad, l, r)
+    };
 
     public override IExpression<string> Spread(IExpression<string> list)
         => new ToCSharpSpreadOp(Monad, list);
 
     public override IExpression<string> Set(ISet<object> set)
-        => new ToCSharpLiteralSetOp(Monad, set);
+        => new ToCSharpSetOp(Monad, set);
 
     public override IExpression<string> List(IReadOnlyList<IExpression<string>> l)
     {

@@ -27,7 +27,7 @@ internal sealed class ToCSharpLiteralSetOp(IMonad<string> monad, ISet<object> va
         return $"({string.Join(" || ", comparisons)})";
     }
 
-    private static string ItemCode(object? value) => value switch
+    internal static string ItemCode(object? value) => value switch
     {
         null => "\"null\"",
         bool b => b ? "true" : "false",

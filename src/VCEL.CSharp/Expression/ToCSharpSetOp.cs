@@ -18,7 +18,7 @@ internal class ToCSharpSetOp : IExpression<string>
         Set = set;
         this.memberDependency = new CSharpMemberDependency(
             memberName,
-            $"private static readonly HashSet<object> {memberName} = [{string.Join(",", set.Select(x => x is string ? $@"""{x}""" : x?.ToString() ?? "\"null\""))}];");
+            $"private static readonly HashSet<object> {memberName} = [{string.Join(",", set.Select(ToCSharpLiteralSetOp.ItemCode).Distinct())}];");
     }
 
     public IMonad<string> Monad { get; }

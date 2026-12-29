@@ -29,10 +29,8 @@ public class CSharpMatchAllocationTests
             .Select(i => useNotEqual
                 ? $"| !(Code != '{i}') = {i + 1}"
                 : $"| Code == '{i}' = {i + 1}")) + (includeOtherwise ? " | otherwise 0" : "");
-        var parsed = CSharpExpression.ParseCode(text);
-        Assert.That(parsed.Success, Is.True);
-        var code = parsed.Expression.Evaluate(new object());
-        var (type, errors) = CodeGenCSharpClass.Generate("MatchAllocation", code);
+        var (code, members) = CSharpCodeSnapshotTests.Generate(text);
+        var (type, errors) = CodeGenCSharpClass.Generate("MatchAllocation", code, members);
         Assert.That(errors, Is.Null, () => string.Join(Environment.NewLine, errors!.Diagnostics));
         Assert.That(type, Is.Not.Null);
         var evaluate = type!.GetMethod("Evaluate")!.CreateDelegate<Func<object, object?>>();
@@ -60,6 +58,85 @@ public class CSharpMatchAllocationTests
 
     public sealed class NumericRow
     {
+        public int Reads { get; private set; }
+        public double Value { get; set; }
+        public double Baseline { get; set; }
+        public double Tracked { get { Reads++; return Value; } }
+    }
+
+    [Test]
+    public void LetUsesStaticHelperWithoutDelegateAllocation()
+    {
+        var parser = new VCEL.Core.Lang.ExpressionParser<string>(
+            new ToCSharpCodeFactory(VCEL.Expression.ConcatStringMonad.Instance));
+        var parsed = parser.Parse("let x = Code in x");
+        Assert.That(parsed.Success, Is.True);
+
+        var members = parsed.Expression.Dependencies
+            .OfType<CSharpMemberDependency>()
+            .Select(d => d.Declaration)
+            .ToArray();
+        var code = parsed.Expression.Evaluate(
+            new CSharpObjectContext(VCEL.Expression.ConcatStringMonad.Instance, VCEL.Core.Helper.Constants.DefaultContext));
+
+        Assert.That(code, Does.StartWith("__vcel_let_"));
+        Assert.That(code, Does.Not.Contain("new Func<"));
+        Assert.That(members, Has.Length.EqualTo(1));
+        Assert.That(members[0], Does.StartWith("private static object __vcel_let_"));
+
+        var (type, errors) = CodeGenCSharpClass.Generate("LetStaticHelperTest", code, members);
+        Assert.That(errors, Is.Null, () => string.Join(Environment.NewLine, errors!.Diagnostics));
+        var evaluate = type!.GetMethod("Evaluate")!.CreateDelegate<Func<object, object?>>();
+        var row = new Row { Code = "HSI" };
+
+        for (var i = 0; i < 100; i++)
+        {
+            _ = evaluate(row);
+        }
+
+        const int iterations = 1000;
+        object? result = null;
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < iterations; i++)
+        {
+            result = evaluate(row);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.That(result, Is.EqualTo("HSI"));
+        TestContext.WriteLine($"let x = Code in x: {allocated / (double)iterations} bytes/evaluation");
+        Assert.That(allocated, Is.Zero,
+            "No Func<dynamic, object> delegate should be allocated per evaluation.");
+    }
+
+    [Test]
+    public void NestedLetStillEvaluatesCorrectly()
+    {
+        var parsed = CSharpExpression.ParseDelegate(
+            "let x = Value + 1 in let y = x + 2 in y * 3");
+        Assert.That(parsed.Success, Is.True);
+        var row = new NumericRow { Value = 2d };
+        Assert.That(parsed.Expression.Evaluate(row), Is.EqualTo(15d));
+    }
+
+    [Test]
+    public void MatchHoistsRepeatedConditionPropertyIntoSingleRead()
+    {
+        var clauses = Enumerable.Range(0, 67)
+            .Select(i => $"| Tracked > {58200 - i * 300} = {67 - i}");
+        var text = "match " + string.Join(" ", clauses) + " | otherwise 1";
+        var parsed = CSharpExpression.ParseDelegate(text);
+        Assert.That(parsed.Success, Is.True);
+        var row = new NumericRow { Value = 30000d };
+
+        var result = parsed.Expression.Evaluate(row);
+        Assert.That(result, Is.EqualTo(1));
+        Assert.That(row.Reads, Is.EqualTo(1),
+            "Tracked should be read once into a hoisted local instead of 67 times.");
+    }
+
+    public sealed class ObjectNumericRow
+    {
         public object? Value { get; set; }
     }
 
@@ -72,13 +149,11 @@ public class CSharpMatchAllocationTests
         var clauses = Enumerable.Range(0, clauseCount)
             .Select(i => $"| Value > {58200 - i * 300} = {clauseCount - i}");
         var text = "match " + string.Join(" ", clauses) + " | otherwise 1";
-        var parsed = CSharpExpression.ParseCode(text);
-        Assert.That(parsed.Success, Is.True);
-        var code = parsed.Expression.Evaluate(new object());
-        var (type, errors) = CodeGenCSharpClass.Generate("NumericMatchAllocation", code);
+        var (code, members) = CSharpCodeSnapshotTests.Generate(text);
+        var (type, errors) = CodeGenCSharpClass.Generate("NumericMatchAllocation", code, members);
         Assert.That(errors, Is.Null, () => string.Join(Environment.NewLine, errors!.Diagnostics));
         var evaluate = type!.GetMethod("Evaluate")!.CreateDelegate<Func<object, object?>>();
-        var row = new NumericRow { Value = value };
+        var row = new ObjectNumericRow { Value = value };
 
         for (var i = 0; i < 100; i++)
         {
